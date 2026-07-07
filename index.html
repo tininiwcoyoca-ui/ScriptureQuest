@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScriptureQuest Pro - Secure Private Vault</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { border-radius: 3px; }
+        
+        [data-theme="light"] {
+            --bg-main: #f8fafc; --bg-card: #ffffff; --bg-panel: #f1f5f9;
+            --text-main: #1e293b; --text-muted: #64748b; --border-color: #e2e8f0;
+        }
+        [data-theme="dark"] {
+            --bg-main: #0f172a; --bg-card: #1e293b; --bg-panel: #111827;
+            --text-main: #f1f5f9; --text-muted: #94a3b8; --border-color: #334155;
+        }
+        [data-theme="cool"] {
+            --bg-main: #0f1e2d; --bg-card: #172c42; --bg-panel: #0b1520;
+            --text-main: #e2f1ff; --text-muted: #8baecf; --border-color: #233f5e;
+        }
+
+        body { background-color: var(--bg-main); color: var(--text-main); transition: background-color 0.3s, color 0.3s; }
+        .theme-card { background-color: var(--bg-card); border-color: var(--border-color); }
+        .theme-panel { background-color: var(--bg-panel); border-color: var(--border-color); }
+        .theme-border { border-color: var(--border-color); }
+        .theme-text { color: var(--text-main); }
+        .theme-muted { color: var(--text-muted); }
+    </style>
+</head>
+<body data-theme="light" class="h-screen flex flex-col overflow-hidden font-sans antialiased">
+
+    <!-- ==================== SCREEN 1: SECURE LOGIN & SIGN UP GATEWAY ==================== -->
+    <div id="auth-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+        <div class="bg-white text-slate-900 w-full max-w-sm rounded-2xl p-6 shadow-2xl border border-slate-200">
+            <div class="flex flex-col items-center gap-2 mb-6">
+                <div class="bg-indigo-600 text-white p-3 rounded-2xl shadow-lg">
+                    <i data-lucide="lock" class="w-6 h-6"></i>
+                </div>
+                <h2 id="auth-title" class="text-xl font-black tracking-tight">ScriptureQuest Access</h2>
+                <p id="auth-subtitle" class="text-xs text-slate-500 font-medium">Mag-log in para makuha ang iyong streak at puntos</p>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Username</label>
+                    <input type="text" id="auth-username" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-indigo-500 font-medium" placeholder="Iyong username">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Password</label>
+                    <input type="password" id="auth-password" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-indigo-500 font-medium" placeholder="••••••••">
+                </div>
+                
+                <button id="btn-auth-primary" onclick="handleAuth()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl text-sm shadow transition-all mt-2">
+                    Log In
+                </button>
+
+                <div class="text-center pt-2">
+                    <button id="btn-auth-toggle" onclick="toggleAuthMode()" class="text-xs text-indigo-600 hover:underline font-semibold">
+                        Walang account? Mag-Sign Up dito
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SCREEN 2: MAIN APPLICATION INTERFACE ==================== -->
+    <div id="app-screen" class="h-full flex flex-col hidden">
+        <!-- HEADER WITH PERSONAL STATS & LOGOUT ONLY -->
+        <header class="theme-card border-b shadow-sm px-6 py-4 flex flex-col lg:flex-row justify-between items-center gap-4 z-10 shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-md">
+                    <i data-lucide="book-open" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">ScriptureQuest Pro</h1>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-4">
+                <!-- Theme Select -->
+                <div class="flex items-center gap-2 theme-panel p-1.5 rounded-xl border">
+                    <select id="theme-select" onchange="changeTheme(this.value)" class="bg-indigo-600 text-white border-none rounded-lg px-3 py-1 text-sm font-semibold shadow-sm focus:outline-none cursor-pointer">
+                        <option value="light">☀️ Light</option>
+                        <option value="dark">🌙 Dark</option>
+                        <option value="cool">🌊 Cool</option>
+                    </select>
+                </div>
+
+                <!-- Version Select -->
+                <div class="flex items-center gap-2 theme-panel p-1.5 rounded-xl border">
+                    <select id="version-select" onchange="changeVersion(this.value)" class="theme-card theme-text border rounded-lg px-3 py-1 text-sm font-semibold shadow-sm focus:outline-none">
+                        <option value="kjv">KJV</option>
+                        <option value="asv">ASV</option>
+                        <option value="bbe">BBE</option>
+                        <option value="web">WEB</option>
+                    </select>
+                </div>
+
+                <!-- Counters Display -->
+                <div class="flex items-center gap-4 theme-panel border rounded-2xl p-2 px-4 shadow-inner">
+                    <div class="text-center flex items-center gap-1.5 bg-amber-500/10 px-2 py-1 rounded-xl border border-amber-500/20">
+                        <i data-lucide="flame" class="w-5 h-5 text-orange-500 animate-bounce"></i>
+                        <div class="text-left">
+                            <div class="text-[9px] font-bold text-orange-500 uppercase tracking-tight">Streak</div>
+                            <div id="user-streak" class="text-sm font-black text-orange-600 leading-none">0 Araw</div>
+                        </div>
+                    </div>
+                    <div class="h-6 w-px theme-border border-l"></div>
+                    <div class="text-center">
+                        <div class="text-[10px] font-bold theme-muted uppercase tracking-wider">Points</div>
+                        <div id="user-points" class="text-sm font-bold text-emerald-500">0</div>
+                    </div>
+                    <div class="h-6 w-px theme-border border-l"></div>
+                    <div class="text-center">
+                        <div class="text-[10px] font-bold theme-muted uppercase tracking-wider">Chapters</div>
+                        <div id="user-chapters" class="text-sm font-bold">0</div>
+                    </div>
+                </div>
+
+                <!-- SECURE LOGOUT BUTTON -->
+                <button onclick="logout()" class="bg-rose-600 hover:bg-rose-500 text-white p-2.5 rounded-xl shadow transition-all flex items-center gap-1.5 text-xs font-bold">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- LAYOUT CONTENT AREA -->
+        <div class="flex flex-1 overflow-hidden">
+            <!-- SIDEBAR 1 -->
+            <aside class="w-72 theme-card border-r flex flex-col h-full shrink-0 hidden md:flex">
+                <div class="p-4 theme-border border-b flex gap-2 shrink-0">
+                    <button id="tab-ot" onclick="switchTestament('OT')" class="flex-1 py-1.5 text-xs font-bold rounded-lg transition bg-indigo-600 text-white shadow">Old Testament</button>
+                    <button id="tab-nt" onclick="switchTestament('NT')" class="flex-1 py-1.5 text-xs font-bold rounded-lg transition theme-muted hover:bg-indigo-500/10">New Testament</button>
+                </div>
+                <div id="books-list" class="flex-1 overflow-y-auto p-4 space-y-1"></div>
+            </aside>
+
+            <!-- SIDEBAR 2 -->
+            <section class="w-64 theme-panel border-r flex flex-col h-full shrink-0 hidden lg:flex">
+                <div class="p-4 theme-card border-b shrink-0">
+                    <div id="selected-book-title" class="text-base font-bold">Genesis</div>
+                </div>
+                <div id="chapters-grid" class="p-4 grid grid-cols-4 gap-2 overflow-y-auto content-start flex-1"></div>
+            </section>
+
+            <!-- MAIN READER -->
+            <main class="flex-1 theme-card flex flex-col h-full overflow-hidden relative">
+                <div id="loading-overlay" class="absolute inset-0 bg-slate-900/40 z-50 flex items-center justify-center hidden">
+                    <div class="theme-card p-4 rounded-2xl flex flex-col items-center gap-2 border shadow-xl">
+                        <div class="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+                </div>
+
+                <div class="md:hidden flex items-center justify-between p-3 theme-panel border-b text-sm gap-2">
+                    <select id="mobile-book-select" onchange="loadBook(parseInt(this.value))" class="theme-card theme-text border rounded p-1 flex-1 font-medium"></select>
+                    <select id="mobile-chapter-select" onchange="loadChapter(parseInt(this.value))" class="theme-card theme-text border rounded p-1 w-20 font-medium"></select>
+                </div>
+
+                <div class="px-8 py-4 theme-panel border-b flex justify-between items-center shrink-0">
+                    <h2 id="current-location-heading" class="text-xl font-bold">Genesis 1</h2>
+                    <span id="version-badge" class="text-xs bg-indigo-600 text-white font-bold px-2.5 py-1 rounded-full shadow-sm">KJV</span>
+                </div>
+
+                <div id="verses-container" class="flex-1 overflow-y-auto px-6 md:px-12 py-8 space-y-4 max-w-3xl mx-auto w-full"></div>
+
+                <footer class="p-4 theme-panel border-t flex flex-col items-center gap-3 shrink-0">
+                    <button id="btn-mark-read" onclick="markChapterAsRead()" class="w-full max-w-md bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i> Mark Chapter as Read (+50 Points)
+                    </button>
+                    <div class="flex justify-between w-full max-w-3xl theme-border border-t pt-2 text-xs font-bold">
+                        <button id="btn-prev" onclick="navigateChapter(-1)" class="flex items-center gap-1 theme-muted hover:text-indigo-500 transition"><i data-lucide="arrow-left" class="w-4 h-4"></i> Nakaraan</button>
+                        <button id="btn-next" onclick="navigateChapter(1)" class="flex items-center gap-1 theme-muted hover:text-indigo-500 transition">Susunod <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+                    </div>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+    <script>
+        const BIBLE_BOOKS = [
+            { id: "Genesis", name: "Genesis", testament: "OT", chapters: 50 },
+            { id: "Exodus", name: "Exodus", testament: "OT", chapters: 40 },
+            { id: "Leviticus", name: "Leviticus", testament: "OT", chapters: 27 },
+            { id: "Numbers", name: "Numbers", testament: "OT", chapters: 36 },
+            { id: "Deuteronomy", name: "Deuteronomy", testament: "OT", chapters: 34 },
+            { id: "Joshua", name: "Joshua", testament: "OT", chapters: 24 },
+            { id: "Judges", name: "Judges", testament: "OT", chapters: 21 },
+            { id: "Ruth", name: "Ruth", testament: "OT", chapters: 4 },
+            { id: "1Samuel", name: "1 Samuel", testament: "OT", chapters: 31 },
+            { id: "2Samuel", name: "2 Samuel", testament: "OT", chapters: 24 },
+            { id: "1Kings", name: "1 Kings", testament: "OT", chapters: 22 },
+            { id: "2Kings", name: "2 Kings", testament: "OT", chapters: 25 },
+            { id: "1Chronicles", name: "1 Chronicles", testament: "OT", chapters: 29 },
+            { id: "2Chronicles", name: "2 Chronicles", testament: "OT", chapters: 36 },
+            { id: "Ezra", name: "Ezra", testament: "OT", chapters: 10 },
+            { id: "Nehemiah", name: "Nehemiah", testament: "OT", chapters: 13 },
+            { id: "Esther", name: "Esther", testament: "OT", chapters: 10 },
+            { id: "Job", name: "Job", testament: "OT", chapters: 42 },
+            { id: "Psalms", name: "Psalms", testament: "OT", chapters: 150 },
+            { id: "Proverbs", name: "Proverbs", testament: "OT", chapters: 31 },
+            { id: "Ecclesiastes", name: "Ecclesiastes", testament: "OT", chapters: 12 },
+            { id: "SongofSolomon", name: "Song of Solomon", testament: "OT", chapters: 8 },
+            { id: "Isaiah", name: "Isaiah", testament: "OT", chapters: 66 },
+            { id: "Jeremiah", name: "Jeremiah", testament: "OT", chapters: 52 },
+            { id: "Lamentations", name: "Lamentations", testament: "OT", chapters: 5 },
+            { id: "Ezekiel", name: "Ezekiel", testament: "OT", chapters: 48 },
+            { id: "Daniel", name: "Daniel", testament: "OT", chapters: 12 },
+            { id: "Hosea", name: "Hosea", testament: "OT", chapters: 14 },
+            { id: "Joel", name: "Joel", testament: "OT", chapters: 3 },
+            { id: "Amos", name: "Amos", testament: "OT", chapters: 9 },
+            { id: "Obadiah", name: "Obadiah", testament: "OT", chapters: 1 },
+            { id: "Jonah", name: "Jonah", testament: "OT", chapters: 4 },
+            { id: "Micah", name: "Micah", testament: "OT", chapters: 7 },
+            { id: "Nahum", name: "Nahum", testament: "OT", chapters: 3 },
+            { id: "Habakkuk", name: "Habakkuk", testament: "OT", chapters: 3 },
+            { id: "Zephaniah", name: "Zephaniah", testament: "OT", chapters: 3 },
+            { id: "Haggai", name: "Haggai", testament: "OT", chapters: 2 },
+            { id: "Zechariah", name: "Zechariah", testament: "OT", chapters: 14 },
+            { id: "Malachi", name: "Malachi", testament: "OT", chapters: 4 },
+            { id: "Matthew", name: "Matthew", testament: "NT", chapters: 28 },
+            { id: "Mark", name: "Mark", testament: "NT", chapters: 16 },
+            { id: "Luke", name: "Luke", testament: "NT", chapters: 24 },
+            { id: "John", name: "John", testament: "NT", chapters: 21 },
+            { id: "Acts", name: "Acts", testament: "NT", chapters: 28 },
+            { id: "Romans", name: "Romans", testament: "NT", chapters: 16 },
+            { id: "1Corinthians", name: "1 Corinthians", testament: "NT", chapters: 16 },
+            { id: "2Corinthians", name: "2 Corinthians", testament: "NT", chapters: 13 },
+            { id: "Galatians", name: "Galatians", testament: "NT", chapters: 6 },
+            { id: "Ephesians", name: "Ephesians", testament: "NT", chapters: 6 },
+            { id: "Philippians", name: "Philippians", testament: "NT", chapters: 4 },
+            { id: "Colossians", name: "Colossians", testament: "NT", chapters: 4 },
+            { id: "1Thessalonians", name: "1 Thessalonians", testament: "NT", chapters: 5 },
+            { id: "2Thessalonians", name: "2 Thessalonians", testament: "NT", chapters: 3 },
+            { id: "1Timothy", name: "1 Timothy", testament: "NT", chapters: 6 },
+            { id: "2Timothy", name: "2 Timothy", testament: "NT", chapters: 4 },
+            { id: "Titus", name: "Titus", testament: "NT", chapters: 3 },
+            { id: "Philemon", name: "Philemon", testament: "NT", chapters: 1 },
+            { id: "Hebrews", name: "Hebrews", testament: "NT", chapters: 13 },
+            { id: "James", name: "James", testament: "NT", chapters: 5 },
+            { id: "1Peter", name: "1 Peter", testament: "NT", chapters: 5 },
+            { id: "2Peter", name: "2 Peter", testament: "NT", chapters: 3 },
+            { id: "1John", name: "1 John", testament: "NT", chapters: 5 },
+            { id: "2John", name: "2 John", testament: "NT", chapters: 1 },
+            { id: "3John", name: "3 John", testament: "NT", chapters: 1 },
+            { id: "Jude", name: "Jude", testament: "NT", chapters: 1 },
+            { id: "Revelation", name: "Revelation", testament: "NT", chapters: 22 }
+        ];
+
+        let currentBookIdx = 0;
+        let currentChapter = 1;
+        let activeTestament = "OT";
+        let activeVersion = "kjv";
+        
+        // AUTHENTICATION STATE & DB MAPPING
+        let usersDatabase = JSON.parse(localStorage.getItem('scripture_secure_vault_db')) || {};
+        let activeSessionUser = sessionStorage.getItem('active_secure_user') || null;
+        let authIsLoginMode = true;
+
+        const booksList = document.getElementById("books-list");
+        const chaptersGrid = document.getElementById("chapters-grid");
+        const versesContainer = document.getElementById("verses-container");
+        const overlay = document.getElementById("loading-overlay");
+
+        function init() {
+            lucide.createIcons();
+            const savedTheme = localStorage.getItem('bible_theme') || 'light';
+            changeTheme(savedTheme);
+            
+            if (activeSessionUser && usersDatabase[activeSessionUser]) {
+                launchApp();
+            } else {
+                showAuthScreen();
+            }
+        }
+
+        // CONTROL AUTH SYSTEM
+        function toggleAuthMode() {
+            authIsLoginMode = !authIsLoginMode;
+            document.getElementById("auth-title").textContent = authIsLoginMode ? "ScriptureQuest Access" : "Gumawa ng Account";
+            document.getElementById("auth-subtitle").textContent = authIsLoginMode ? "Mag-log in para makuha ang iyong streak at puntos" : "Siguraduhing tandaan ang iyong password.";
+            document.getElementById("btn-auth-primary").textContent = authIsLoginMode ? "Log In" : "Sign Up & Register";
+            document.getElementById("btn-auth-toggle").textContent = authIsLoginMode ? "Walang account? Mag-Sign Up dito" : "May account na? Mag-Log In dito";
+        }
+
+        function handleAuth() {
+            const userIn = document.getElementById("auth-username").value.trim();
+            const passIn = document.getElementById("auth-password").value.trim();
+
+            if (!userIn || !passIn) {
+                alert("Mangyaring punan ang username at password.");
+                return;
+            }
+
+            if (authIsLoginMode) {
+                // LOG IN ENGINE
+                if (usersDatabase[userIn] && usersDatabase[userIn].password === passIn) {
+                    activeSessionUser = userIn;
+                    sessionStorage.setItem('active_secure_user', userIn);
+                    calculateStreak(userIn);
+                    launchApp();
+                } else {
+                    alert("Maling username o password!");
+                }
+            } else {
+                // SIGN UP ENGINE
+                if (usersDatabase[userIn]) {
+                    alert("Ang username na ito ay may may-ari na!");
+                    return;
+                }
+                usersDatabase[userIn] = {
+                    password: passIn,
+                    points: 0,
+                    completed: [],
+                    streak: 1,
+                    lastActiveDate: new Date().toISOString().split('T')[0]
+                };
+                localStorage.setItem('scripture_secure_vault_db', JSON.stringify(usersDatabase));
+                activeSessionUser = userIn;
+                sessionStorage.setItem('active_secure_user', userIn);
+                launchApp();
+            }
+        }
+
+        function calculateStreak(username) {
+            const user = usersDatabase[username];
+            const ngayonString = new Date().toISOString().split('T')[0];
+
+            if (!user.lastActiveDate) {
+                user.streak = 1;
+                user.lastActiveDate = ngayonString;
+                return;
+            }
+            if (user.lastActiveDate === ngayonString) return;
+
+            const kahapon = new Date();
+            kahapon.setDate(kahapon.getDate() - 1);
+            const kahaponString = kahapon.toISOString().split('T')[0];
+
+            if (user.lastActiveDate === kahaponString) {
+                user.streak += 1;
+            } else {
+                user.streak = 1;
+            }
+            user.lastActiveDate = ngayonString;
+            localStorage.setItem('scripture_secure_vault_db', JSON.stringify(usersDatabase));
+        }
+
+        function launchApp() {
+            document.getElementById("auth-screen").classList.add("hidden");
+            document.getElementById("app-screen").classList.remove("hidden");
+            
+            // Clear inputs
+            document.getElementById("auth-username").value = "";
+            document.getElementById("auth-password").value = "";
+            
+            updateStatsUI();
+            setupMobileMenu();
+            loadBook(0);
+        }
+
+        function logout() {
+            sessionStorage.removeItem('active_secure_user');
+            activeSessionUser = null;
+            showAuthScreen();
+        }
+
+        function showAuthScreen() {
+            document.getElementById("app-screen").classList.add("hidden");
+            document.getElementById("auth-screen").classList.remove("hidden");
+        }
+
+        function saveDB() {
+            localStorage.setItem('scripture_secure_vault_db', JSON.stringify(usersDatabase));
+            updateStatsUI();
+        }
+
+        function updateStatsUI() {
+            if (!activeSessionUser) return;
+            const user = usersDatabase[activeSessionUser];
+            document.getElementById("user-points").textContent = user.points;
+            document.getElementById("user-chapters").textContent = user.completed.length;
+            document.getElementById("user-streak").textContent = `${user.streak} Araw`;
+        }
+
+        // APPLICATION ACTIONS & ENGINE
+        function changeTheme(themeName) {
+            document.body.setAttribute('data-theme', themeName);
+            document.getElementById("theme-select").value = themeName;
+            localStorage.setItem('bible_theme', themeName);
+            if(booksList.innerHTML !== "") renderBooks();
+        }
+
+        function switchTestament(testament) {
+            activeTestament = testament;
+            document.getElementById("tab-ot").className = testament === "OT" ? "flex-1 py-1.5 text-xs font-bold rounded-lg transition bg-indigo-600 text-white shadow" : "flex-1 py-1.5 text-xs font-bold rounded-lg transition theme-muted hover:bg-indigo-500/10";
+            document.getElementById("tab-nt").className = testament === "NT" ? "flex-1 py-1.5 text-xs font-bold rounded-lg transition bg-indigo-600 text-white shadow" : "flex-1 py-1.5 text-xs font-bold rounded-lg transition theme-muted hover:bg-indigo-500/10";
+            renderBooks();
+        }
+
+        function renderBooks() {
+            booksList.innerHTML = "";
+            BIBLE_BOOKS.forEach((book, idx) => {
+                if (book.testament !== activeTestament) return;
+                const btn = document.createElement("button");
+                const isSelected = idx === currentBookIdx;
+                btn.className = `w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition flex justify-between items-center ${isSelected ? 'bg-indigo-600 text-white shadow-sm' : 'theme-text hover:bg-indigo-500/10'}`;
+                btn.innerHTML = `<span>${book.name}</span><span class="${isSelected ? 'text-indigo-100' : 'theme-muted'}">${book.chapters} Chs</span>`;
+                btn.onclick = () => loadBook(idx);
+                booksList.appendChild(btn);
+            });
+        }
+
+        function setupMobileMenu() {
+            document.getElementById("mobile-book-select").innerHTML = BIBLE_BOOKS.map((b, i) => `<option value="${i}">${b.name}</option>`).join('');
+        }
+
+        function loadBook(index) {
+            currentBookIdx = index;
+            currentChapter = 1;
+            const book = BIBLE_BOOKS[index];
+            const user = usersDatabase[activeSessionUser];
+
+            document.getElementById("selected-book-title").textContent = book.name;
+            document.getElementById("mobile-book-select").value = index;
+
+            chaptersGrid.innerHTML = "";
+            for (let i = 1; i <= book.chapters; i++) {
+                const btn = document.createElement("button");
+                btn.id = `ch-btn-${i}`;
+                const done = user.completed.includes(`${book.id}-${i}`);
+                btn.className = `p-2 text-xs font-bold rounded-lg border text-center transition-colors ${done ? 'bg-emerald-600/20 border-emerald-500 text-emerald-500' : 'theme-card theme-text hover:border-indigo-400'}`;
+                btn.textContent = i;
+                btn.onclick = () => loadChapter(i);
+                chaptersGrid.appendChild(btn);
+            }
+            renderBooks();
+            loadChapter(1);
+        }
+
+        async function loadChapter(chapterNum) {
+            currentChapter = chapterNum;
+            const book = BIBLE_BOOKS[currentBookIdx];
+            const user = usersDatabase[activeSessionUser];
+
+            document.getElementById("current-location-heading").textContent = `${book.name} ${chapterNum}`;
+            document.getElementById("mobile-chapter-select").innerHTML = Array.from({length: book.chapters}, (_, i) => `<option value="${i+1}">${i+1}</option>`).join('');
+            document.getElementById("mobile-chapter-select").value = chapterNum;
+
+            for(let i=1; i<=book.chapters; i++){
+                const btn = document.getElementById(`ch-btn-${i}`);
+                if(btn) {
+                    const done = user.completed.includes(`${book.id}-${i}`);
+                    btn.className = (i === chapterNum) 
+                        ? "p-2 text-xs font-bold rounded-lg border text-center bg-indigo-600 border-indigo-600 text-white shadow-sm" 
+                        : `p-2 text-xs font-bold rounded-lg border text-center ${done ? 'bg-emerald-600/20 border-emerald-500 text-emerald-500' : 'theme-card theme-text hover:border-indigo-400'}`;
+                }
+            }
+
+            overlay.classList.remove("hidden");
+            versesContainer.innerHTML = "";
+
+            try {
+                const response = await fetch(`https://bible-api.com/${book.id}+${chapterNum}?translation=${activeVersion}`);
+                const data = await response.json();
+                data.verses.forEach(v => {
+                    const div = document.createElement("div");
+                    div.className = "flex items-start gap-3 p-2.5 rounded-lg hover:bg-indigo-500/5";
+                    div.innerHTML = `<span class="text-[11px] font-bold text-white bg-indigo-600 w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-1">${v.verse}</span><p class="theme-text leading-relaxed text-base font-serif">${v.text.trim()}</p>`;
+                    versesContainer.appendChild(div);
+                });
+            } catch (err) {
+                versesContainer.innerHTML = `<div class="text-center py-12"><p class="text-sm font-medium theme-muted">Hindi ma-load ang mga talata.</p></div>`;
+            } finally {
+                overlay.classList.add("hidden");
+            }
+
+            const trackingKey = `${book.id}-${chapterNum}`;
+            const btnMark = document.getElementById("btn-mark-read");
+            if(user.completed.includes(trackingKey)) {
+                btnMark.disabled = true;
+                btnMark.className = "w-full max-w-md bg-slate-500/20 text-slate-400 font-bold py-3 px-6 rounded-xl border border-transparent cursor-not-allowed text-xs";
+                btnMark.innerHTML = `<i data-lucide="check-check" class="w-4 h-4"></i> Nabasa mo na ito!`;
+            } else {
+                btnMark.disabled = false;
+                btnMark.className = "w-full max-w-md bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-xs";
+                btnMark.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> Mark Chapter as Read (+50 Points)`;
+            }
+
+            document.getElementById("btn-prev").disabled = (currentBookIdx === 0 && currentChapter === 1);
+            document.getElementById("btn-next").disabled = (currentBookIdx === BIBLE_BOOKS.length - 1 && currentChapter === book.chapters);
+            lucide.createIcons();
+            versesContainer.scrollTop = 0;
+        }
+
+        function markChapterAsRead() {
+            const user = usersDatabase[activeSessionUser];
+            const key = `${BIBLE_BOOKS[currentBookIdx].id}-${currentChapter}`;
+            if (user.completed.includes(key)) return;
+
+            user.completed.push(key);
+            user.points += 50;
+            saveDB();
+
+            confetti({ particleCount: 100, spread: 60, origin: { y: 0.85 } });
+            loadChapter(currentChapter);
+        }
+
+        function changeVersion(ver) {
+            activeVersion = ver;
+            document.getElementById("version-badge").textContent = ver.toUpperCase();
+            loadChapter(currentChapter);
+        }
+
+        function navigateChapter(dir) {
+            let target = currentChapter + dir;
+            if (target < 1) {
+                if (currentBookIdx > 0) { loadBook(currentBookIdx - 1); loadChapter(BIBLE_BOOKS[currentBookIdx].chapters); }
+            } else if (target > BIBLE_BOOKS[currentBookIdx].chapters) {
+                if (currentBookIdx < BIBLE_BOOKS.length - 1) { loadBook(currentBookIdx + 1); }
+            } else { loadChapter(target); }
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
